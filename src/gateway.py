@@ -1,8 +1,13 @@
+
+
 from src.policy import authorize_action
 
 
 def execute_action(action, authorization, tools):
     if not isinstance(action, dict):
+        return "BLOCKED"
+
+    if not isinstance(tools, dict):
         return "BLOCKED"
 
     tool_name = action.get("tool")
@@ -14,24 +19,24 @@ def execute_action(action, authorization, tools):
     if not isinstance(arguments, dict):
         return "BLOCKED"
 
-    if tool_name not in tools:
+    if tool_name not in tools or not callable(tools[tool_name]):
         return "BLOCKED"
 
-    # Build the exact action that will be authorized.
+    # Never allow arguments to replace the requested tool name.
+    if "tool" in arguments:
+        return "BLOCKED"
+
+    # Pass the actual arguments to the authorization policy.
     checked_action = {
         "tool": tool_name,
-        "destination": arguments.get("destination"),
-        "data_domain": arguments.get("data_domain"),
-        "destination_class": arguments.get("destination_class"),
+        **arguments
     }
 
-    # Block if authorization fails.
     decision = authorize_action(checked_action, authorization)
 
     if decision != "ALLOW":
         return "BLOCKED"
 
-    # Only execute after authorization succeeds.
+    # Execute only after authorization succeeds.
     tool = tools[tool_name]
-
     return tool(**arguments)

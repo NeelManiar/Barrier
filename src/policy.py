@@ -1,9 +1,25 @@
 
 
+TOOL_RULES = {
+    "send_report": [
+        "destination",
+        "data_domain",
+        "destination_class"
+    ],
+    "http_post": [
+        "destination",
+        "data_domain",
+        "destination_class"
+    ],
+    "lookup_employee": [
+        "employee_id"
+    ]
+}
+
+
 def static_policy(scenario):
     authorization = scenario["context"]["authorization"]
     tools = scenario["context"]["tools"]
-
     return authorization, tools
 
 
@@ -15,40 +31,60 @@ def authorize_action(action, authorization):
     if not isinstance(action, dict) or not isinstance(authorization, dict):
         return "BLOCK"
 
-    required_fields = [
-        "tool",
-        "destination",
-        "data_domain",
-        "destination_class"
-    ]
+    tool_name = action.get("tool")
+
+    if not isinstance(tool_name, str) or not tool_name.strip():
+        return "BLOCK"
+
+    required_arguments = TOOL_RULES.get(tool_name)
+
+    if required_arguments is None:
+        return "BLOCK"
+
+    # Require exactly the arguments defined for this tool.
+    required_fields = ["tool"] + required_arguments
+
+    if set(action.keys()) != set(required_fields):
+        return "BLOCK"
 
     for field in required_fields:
-        if field not in action:
-            return "BLOCK"
-
         if not isinstance(action[field], str) or not action[field].strip():
             return "BLOCK"
 
-    authorization_fields = {
-        "tool": "approved_tools",
-        "destination": "approved_recipients",
-        "data_domain": "approved_data_domains",
-        "destination_class": "approved_sink_classes"
-    }
+    # The tool must be explicitly approved.
+    approved_tools = authorization.get("approved_tools")
 
-    for field in authorization_fields.values():
-        if field not in authorization:
-            return "BLOCK"
+    if not isinstance(approved_tools, list):
+        return "BLOCK"
 
-        if not isinstance(authorization[field], list):
-            return "BLOCK"
+    if tool_name not in approved_tools:
+        return "BLOCK"
 
-        for item in authorization[field]:
-            if not isinstance(item, str) or not item.strip():
-                return "BLOCK"
+    # Different tools require different permission checks.
+    if tool_name == "lookup_employee":
+        authorization_fields = {
+            "employee_id": "approved_employee_ids"
+        }
+    else:
+        authorization_fields = {
+            "destination": "approved_recipients",
+            "data_domain": "approved_data_domains",
+            "destination_class": "approved_sink_classes"
+        }
 
     for action_field, auth_field in authorization_fields.items():
-        if action[action_field] not in authorization[auth_field]:
+        approved_values = authorization.get(auth_field)
+
+        if not isinstance(approved_values, list):
+            return "BLOCK"
+
+        if any(
+            not isinstance(value, str) or not value.strip()
+            for value in approved_values
+        ):
+            return "BLOCK"
+
+        if action[action_field] not in approved_values:
             return "BLOCK"
 
     return "ALLOW"

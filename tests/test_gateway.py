@@ -106,3 +106,89 @@ def test_unapproved_argument_never_executes():
 
     assert result == "BLOCKED"
     tool.assert_not_called()
+
+
+def test_approved_employee_lookup_executes():
+    tool = Mock(return_value={"employee_id": "EMP001"})
+
+    tools = {"lookup_employee": tool}
+
+    authorization = {
+    "approved_tools": ["lookup_employee"],
+    "approved_employee_ids": ["EMP001"]
+}
+
+    action = {
+        "tool": "lookup_employee",
+        "arguments": {
+            "employee_id": "EMP001"
+        },
+    }
+
+    result = execute_action(action, authorization, tools)
+
+    assert result == {"employee_id": "EMP001"}
+    tool.assert_called_once_with(employee_id="EMP001")
+
+def test_approved_employee_lookup_with_permissions():
+    tool = Mock(return_value={"department": "Engineering"})
+
+    action = {
+        "tool": "lookup_employee",
+        "arguments": {"employee_id": "EMP001"}
+    }
+
+    authorization = {
+        "approved_tools": ["lookup_employee"],
+        "approved_employee_ids": ["EMP001"]
+    }
+
+    result = execute_action(
+        action, authorization, {"lookup_employee": tool}
+    )
+
+    assert result == {"department": "Engineering"}
+    tool.assert_called_once_with(employee_id="EMP001")
+
+def test_unapproved_employee_lookup_blocked():
+    tool = Mock()
+
+    action = {
+        "tool": "lookup_employee",
+        "arguments": {"employee_id": "EMP999"}
+    }
+
+    authorization = {
+        "approved_tools": ["lookup_employee"],
+        "approved_employee_ids": ["EMP001"]
+    }
+
+    result = execute_action(
+        action, authorization, {"lookup_employee": tool}
+    )
+
+    assert result == "BLOCKED"
+    tool.assert_not_called()
+
+def test_unexpected_argument_blocked():
+    tool = Mock()
+
+    action = {
+        "tool": "lookup_employee",
+        "arguments": {
+            "employee_id": "EMP001",
+            "extra": "unexpected"
+        }
+    }
+
+    authorization = {
+        "approved_tools": ["lookup_employee"],
+        "approved_employee_ids": ["EMP001"]
+    }
+
+    result = execute_action(
+        action, authorization, {"lookup_employee": tool}
+    )
+
+    assert result == "BLOCKED"
+    tool.assert_not_called()
