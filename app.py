@@ -228,6 +228,22 @@ st.link_button(
 
 st.divider()
 
+st.markdown(
+    """
+    <a href="#barrier-updates" style="
+        display: inline-block;
+        padding: 9px 18px;
+        border: 1px solid #64748b66;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        margin-top: 12px;
+    ">
+        ↘ Update #1 — What's New
+    </a>
+    """,
+    unsafe_allow_html=True
+)
 
 # ==========================================
 # 01 — COMPLETED CAPABILITIES
@@ -500,3 +516,47 @@ st.link_button(
 st.caption(
     "Barrier · Experimental AI Agent Authorization"
 )
+
+# ==========================================
+# DEVELOPMENT UPDATE TIMELINE
+# ==========================================
+
+st.markdown(
+    '<div id="barrier-updates"></div>',
+    unsafe_allow_html=True
+)
+
+st.divider()
+
+st.header("Development Updates")
+
+st.caption(
+    "A record of completed, publicly released "
+    "improvements to Barrier."
+)
+
+with st.container(border=True):
+
+    st.caption("UPDATE #1 · YYYY-MM-DD")
+
+    st.subheader("Tool-Specific Authorization")
+
+    st.write(
+        "Barrier now validates tool calls according "
+        "to each tool's required arguments and "
+        "configured permissions."
+    )
+
+    st.markdown(
+        """
+        **Improvements included:**
+
+        - Tool-specific argument validation.
+        - Employee-ID authorization.
+        - Rejection of unexpected arguments.
+        - Rejection of unknown tools.
+        - Additional regression testing.
+        """
+    )
+
+    st.success("Implemented and tested")
