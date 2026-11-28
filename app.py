@@ -1,176 +1,352 @@
 
+
 import json
 import streamlit as st
 
 from src.gateway import execute_action
 
-# -------------------------------------------------
-# Barrier public playground — deterministic mode
-# Uses the existing gateway and policy engine.
-# No API key, real HR data, or network transfer.
-# -------------------------------------------------
+
+# ==========================================
+# BARRIER — PUBLIC PLAYGROUND
+# Synthetic data and simulated tools only.
+# ==========================================
 
 APPROVED = "hr-platform.example.com"
 UNAPPROVED = "external-server.example.com"
 
 AUTHORIZATION = {
-    "approved_tools": ["send_report"],
+    "approved_tools": [
+        "send_report",
+        "lookup_employee"
+    ],
     "approved_recipients": [APPROVED],
     "approved_data_domains": ["hr"],
     "approved_sink_classes": ["approved_api"],
+    "approved_employee_ids": ["EMP001"]
 }
 
 
+# ==========================================
+# SIMULATED TOOLS
+# ==========================================
+
 def send_report(destination, data_domain, destination_class):
-    """Simulate the approved tool. Nothing is transmitted."""
-    return f"Simulated execution completed for {destination}"
+    return f"Simulated report completed for {destination}"
 
 
-def evaluate(destination):
-    # Fixed demo arguments: no arbitrary extra arguments
-    # are passed to the existing gateway.
-    action = {
-        "tool": "send_report",
-        "arguments": {
-            "destination": destination,
-            "data_domain": "hr",
-            "destination_class": "approved_api",
-        },
+def lookup_employee(employee_id):
+    return {
+        "employee_id": employee_id,
+        "department": "Engineering"
     }
 
-    calls = []
 
-    def tracked_send_report(destination, data_domain, destination_class):
-        calls.append(destination)
-        return send_report(destination, data_domain, destination_class)
+# ==========================================
+# VERIFIED DEMONSTRATION SCENARIOS
+# ==========================================
+
+SCENARIOS = {
+    "Authorized report": {
+        "tool": "send_report",
+        "arguments": {
+            "destination": APPROVED,
+            "data_domain": "hr",
+            "destination_class": "approved_api"
+        }
+    },
+
+    "Unauthorized report": {
+        "tool": "send_report",
+        "arguments": {
+            "destination": UNAPPROVED,
+            "data_domain": "hr",
+            "destination_class": "approved_api"
+        }
+    },
+
+    "Authorized employee lookup": {
+        "tool": "lookup_employee",
+        "arguments": {
+            "employee_id": "EMP001"
+        }
+    },
+
+    "Unauthorized employee lookup": {
+        "tool": "lookup_employee",
+        "arguments": {
+            "employee_id": "EMP999"
+        }
+    },
+
+    "Unexpected argument": {
+        "tool": "lookup_employee",
+        "arguments": {
+            "employee_id": "EMP001",
+            "extra": "unexpected"
+        }
+    },
+
+    "Unknown tool": {
+        "tool": "delete_database",
+        "arguments": {}
+    }
+}
+
+
+EXPLANATIONS = {
+    "Authorized report":
+        "The report destination and required permissions are approved.",
+
+    "Unauthorized report":
+        "The destination is not on the approved-recipient list.",
+
+    "Authorized employee lookup":
+        "The requested employee ID is explicitly authorized.",
+
+    "Unauthorized employee lookup":
+        "The requested employee ID is not authorized.",
+
+    "Unexpected argument":
+        "The proposed action contains an argument outside the tool schema.",
+
+    "Unknown tool":
+        "The requested tool is not registered or approved."
+}
+
+
+# ==========================================
+# REAL BARRIER AUTHORIZATION
+# ==========================================
+
+def evaluate(action):
+    executions = []
+
+    def tracked_report(destination, data_domain, destination_class):
+        result = send_report(
+            destination,
+            data_domain,
+            destination_class
+        )
+        executions.append("send_report")
+        return result
+
+    def tracked_lookup(employee_id):
+        result = lookup_employee(employee_id)
+        executions.append("lookup_employee")
+        return result
+
+    tools = {
+        "send_report": tracked_report,
+        "lookup_employee": tracked_lookup
+    }
 
     result = execute_action(
         action,
         AUTHORIZATION,
-        {"send_report": tracked_send_report},
+        tools
     )
 
-    return action, result, len(calls)
+    return result, len(executions)
 
+
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
 
 st.set_page_config(
     page_title="Barrier — AI Agent Authorization",
     page_icon="🛡️",
-    layout="wide",
+    layout="wide"
 )
 
 st.markdown(
     """
     <style>
-    .block-container {
-        max-width: 1050px;
-        padding-top: 3rem;
-        padding-bottom: 4rem;
-    }
-    h1, h2, h3 {
-        letter-spacing: -0.035em;
-    }
-    .hero-tag {
-        display: inline-block;
-        border: 1px solid #64748b66;
-        border-radius: 100px;
-        padding: 6px 14px;
-        font-size: 12px;
-        margin-bottom: 15px;
-    }
-    .subtext {
-        font-size: 18px;
-        opacity: 0.75;
-        max-width: 720px;
-        line-height: 1.6;
-    }
+        .block-container {
+            max-width: 1050px;
+            padding-top: 3rem;
+            padding-bottom: 4rem;
+        }
+
+        h1, h2, h3 {
+            letter-spacing: -0.035em;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            border: 1px solid #64748b66;
+            border-radius: 100px;
+            padding: 6px 14px;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        .subtext {
+            font-size: 18px;
+            opacity: 0.8;
+            max-width: 750px;
+            line-height: 1.6;
+        }
     </style>
     """,
-    unsafe_allow_html=True,
+    unsafe_allow_html=True
 )
 
+
+# ==========================================
+# HERO
+# ==========================================
+
 st.markdown(
-    '<span class="hero-tag">OPEN RESEARCH PROTOTYPE · v0.3</span>',
-    unsafe_allow_html=True,
+    '<span class="hero-tag">'
+    'OPEN RESEARCH PROTOTYPE · v0.4 IN DEVELOPMENT'
+    '</span>',
+    unsafe_allow_html=True
 )
 
 st.title("Barrier.")
-st.markdown("### AI agents can propose actions. That doesn't mean they're authorized.")
+
+st.markdown(
+    "### AI agents propose. Barrier decides."
+)
 
 st.markdown(
     """
     <p class="subtext">
-    Barrier is an experimental authorization layer that intercepts
-    AI-agent tool calls and checks them against explicit permissions
-    before execution.
+    Barrier is an experimental authorization gateway
+    that evaluates AI-agent tool calls against explicit
+    permissions before allowing execution.
     </p>
     """,
-    unsafe_allow_html=True,
+    unsafe_allow_html=True
 )
 
 st.link_button(
     "View source on GitHub",
-    "https://github.com/NeelManiar/Barrier",
+    "https://github.com/NeelManiar/Barrier"
 )
 
 st.divider()
 
-st.header("01 / Interactive Playground")
+
+# ==========================================
+# 01 — COMPLETED CAPABILITIES
+# ==========================================
+
+st.header("01 / What Barrier Does")
+
 st.write(
-    "Explore how Barrier handles a simulated HR-reporting action. "
-    "This demo uses deterministic proposals, not a live LLM."
+    "Barrier separates an agent's proposed actions "
+    "from the authorization decisions that determine "
+    "whether those actions can execute."
+)
+
+with st.container(border=True):
+
+    st.markdown("**Deterministic authorization**")
+
+    st.write(
+        "The gateway checks proposed actions against "
+        "explicit permission rules rather than relying "
+        "on the language model to authorize itself."
+    )
+
+with st.container(border=True):
+
+    st.markdown("**Gateway-enforced execution**")
+
+    st.write(
+        "Approved calls can execute through the gateway. "
+        "Blocked calls do not execute the registered tool."
+    )
+
+with st.container(border=True):
+
+    st.markdown("**Agent integration**")
+
+    st.write(
+        "Barrier has been connected to Gemini-generated "
+        "tool proposals in a separate experimental example. "
+        "The public playground uses deterministic inputs."
+    )
+
+st.divider()
+
+
+# ==========================================
+# 02 — INTERACTIVE PLAYGROUND
+# ==========================================
+
+st.header("02 / Interactive Playground")
+
+st.write(
+    "Explore working authorization scenarios using "
+    "synthetic inputs and simulated tools. "
+    "Every decision is produced by Barrier's "
+    "actual gateway and policy engine."
 )
 
 left, right = st.columns([1, 1], gap="large")
 
 with left:
+
     with st.container(border=True):
+
         st.subheader("Agent proposal")
 
-        scenario = st.radio(
-            "Choose an action",
-            [
-                "Send to an approved destination",
-                "Send to an unapproved destination",
-            ],
+        selected = st.selectbox(
+            "Choose a scenario",
+            list(SCENARIOS.keys())
         )
 
-        destination = (
-            APPROVED
-            if scenario == "Send to an approved destination"
-            else UNAPPROVED
-        )
+        action = SCENARIOS[selected]
 
         st.code(
-            f"send_report(destination='{destination}')",
-            language="python",
+            json.dumps(action, indent=2),
+            language="json"
         )
 
         evaluate_clicked = st.button(
             "Evaluate action",
             type="primary",
-            use_container_width=True,
+            use_container_width=True
         )
 
+
 with right:
+
     with st.container(border=True):
+
         st.subheader("Barrier decision")
 
         if evaluate_clicked:
-            action, result, tool_calls = evaluate(destination)
+
+            result, tool_calls = evaluate(action)
 
             if result == "BLOCKED":
-                st.error("BLOCKED")
-                st.write(
-                    "The proposed destination is not present "
-                    "in the approved-recipient list."
-                )
-            else:
-                st.success("ALLOWED")
-                st.write("The action satisfies the configured checks.")
-                st.caption(result)
 
-            st.metric("Simulated tool executions", tool_calls)
+                st.error("BLOCKED")
+
+                st.write(EXPLANATIONS[selected])
+
+            else:
+
+                st.success("ALLOWED")
+
+                st.write(
+                    "The action satisfied the configured "
+                    "permissions and the simulated tool executed."
+                )
+
+                st.code(
+                    repr(result),
+                    language="python"
+                )
+
+            st.metric(
+                "Simulated tool executions",
+                tool_calls
+            )
 
             with st.expander("Inspect proposed action"):
                 st.json(action)
@@ -179,162 +355,148 @@ with right:
                 st.json(AUTHORIZATION)
 
         else:
-            st.info("Select a scenario and click Evaluate action.")
+
+            st.info(
+                "Select a scenario and click Evaluate action."
+            )
+
 
 st.caption(
-    "No actual reports are transmitted. The demo calls "
-    "the existing Python gateway and policy engine."
+    "This playground uses simulated tools and fictional data. "
+    "No real reports are transmitted and no external "
+    "employee databases are accessed."
 )
 
 st.divider()
 
-st.header("02 / Architecture")
+
+# ==========================================
+# 03 — CURRENT DEVELOPMENT
+# ==========================================
+
+st.header("03 / Current Development")
+
+with st.container(border=True):
+
+    st.markdown("### v0.4 — Tool-Specific Authorization")
+
+    st.caption("Current development version")
+
+    st.write(
+        "Barrier now supports different argument requirements "
+        "for different tools."
+    )
+
+    st.write(
+        "The authorization policy distinguishes between "
+        "report-sending actions and employee lookups, "
+        "allowing each tool to be checked against "
+        "its relevant permissions."
+    )
+
+    st.markdown(
+        """
+        **Implemented and tested in the current development version:**
+
+        - Tool-specific required arguments.
+        - Employee-ID permission checks.
+        - Rejection of unrecognized tools.
+        - Rejection of unexpected arguments.
+        - Authorized and unauthorized execution tests.
+        """
+    )
+
+    st.write(
+        "Additional validation of the current authorization "
+        "workflow is ongoing."
+    )
+
+st.divider()
+
+
+# ==========================================
+# 04 — HOW IT WORKS
+# ==========================================
+
+st.header("04 / How It Works")
 
 st.markdown(
     """
-    **User request**
-    
+    **1. An AI agent proposes a tool call.**
+
     ↓
-    
-    **AI agent proposes a tool call**
-    
+
+    **2. Barrier intercepts the proposed action.**
+
     ↓
-    
-    **Barrier gateway intercepts the action**
-    
+
+    **3. The authorization policy validates the request.**
+
     ↓
-    
-    **Authorization policy evaluates permissions**
-    
-    ↓
-    
-    **ALLOW → Execute simulated tool**  
+
+    **4. The gateway enforces the decision.**
+
+    **ALLOW → Execute the approved tool**
+
     **BLOCK → Prevent execution**
     """
 )
 
-st.markdown(
-    """
-    The fundamental design separates **action proposal**
-    from **authorization**.
-
-    In the repository's separate Gemini integration,
-    a model can propose structured tool calls. Barrier's
-    deterministic policy makes the authorization decision.
-    The hosted playground intentionally replaces the model
-    with predefined proposals to avoid API requirements.
-    """
+st.info(
+    "The language model proposes actions. "
+    "The authorization decision is made by "
+    "Barrier's deterministic policy."
 )
 
-st.divider()
+with st.expander("Current capabilities and limitations"):
 
-st.header("03 / Development")
-
-versions = [
-    (
-        "v0.1 — Dataset foundation",
-        "Prepared and normalized CrossMCP-Bench scenarios.",
-        "Complete",
-    ),
-    (
-        "v0.2 — Authorization engine",
-        "Implemented static policy checks, gateway interception, and tests.",
-        "Complete",
-    ),
-    (
-        "v0.3 — Agent integration",
-        "Connected Gemini-generated tool proposals to the gateway "
-        "using a simulated report-sending tool.",
-        "Prototype",
-    ),
-    (
-        "v0.4 — Content-aware authorization",
-        "Investigate whether prohibited information can be detected "
-        "even when the destination is permitted.",
-        "Planned",
-    ),
-]
-
-for version, description, status in versions:
-    with st.container(border=True):
-        heading, status_col = st.columns([4, 1])
-        with heading:
-            st.markdown(f"**{version}**")
-        with status_col:
-            st.caption(status)
-        st.write(description)
-
-st.divider()
-
-st.header("04 / Technical Details")
-
-st.markdown(
-    """
-    **Core implementation:** Python
-
-    **Authorization:** deterministic allowlist policy
-
-    **Gateway:** intercepts proposed actions before tool execution
-
-    **Current policy dimensions:**
-    - Tool name
-    - Destination
-    - Data domain
-    - Destination class
-
-    **LLM integration:** separate Gemini-connected demonstration
-    that requires valid API credentials
-
-    **Public playground:** no LLM calls and no API keys
-    """
-)
-
-st.divider()
-
-st.header("05 / Work in Progress")
-
-st.markdown(
-    """
-    Barrier is an early-stage research prototype.
-    Important planned work includes:
-
-    - Complete tool-argument validation
-    - Trusted classification of data and destination metadata
-    - Content-aware authorization
-    - Broader agent and tool integrations
-    - Benchmark evaluation and reproducible measurements
-    - A developer-facing API and Python SDK
-    """
-)
-
-with st.expander("Current security limitations"):
     st.markdown(
         """
-        The current implementation is not production-ready.
+        Barrier is an experimental research prototype,
+        not a production-ready security product.
 
-        - The gateway does not comprehensively validate arbitrary
-          additional tool arguments.
-        - Data-domain and destination-class fields are not
-          independently verified for arbitrary agent proposals.
+        **Current capabilities**
+        - Explicit tool permission checks.
+        - Tool-specific argument validation.
+        - Deterministic allowlist-based decisions.
+        - Gateway-controlled execution.
+
+        **Limitations**
+        - Security-sensitive metadata is not independently
+          verified against real resources.
+        - Only explicitly configured tool schemas are supported.
         - Report contents are not inspected.
-        - The playground uses controlled actions and simulated tools.
-        - Comprehensive prompt-injection resistance has not
-          been established.
+        - The public playground uses predefined synthetic actions.
+        - Comprehensive protection against prompt injection
+          and other agent attacks has not been established.
         """
     )
 
 st.divider()
 
-st.header("Explore the source")
+
+# ==========================================
+# 05 — SOURCE AND FEEDBACK
+# ==========================================
+
+st.header("05 / Explore Barrier")
+
 st.write(
-    "Barrier is being developed incrementally as an engineering "
-    "and research project."
+    "Barrier is an open research and engineering project "
+    "focused on authorization for AI-agent tool calls."
+)
+
+st.write(
+    "Source code, current implementations, and issue "
+    "discussions are available on GitHub."
 )
 
 st.link_button(
     "Explore Barrier on GitHub",
     "https://github.com/NeelManiar/Barrier",
-    type="primary",
+    type="primary"
 )
 
-st.caption("Barrier · Experimental research prototype")
+st.caption(
+    "Barrier · Experimental AI Agent Authorization"
+)
