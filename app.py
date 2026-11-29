@@ -537,7 +537,7 @@ st.caption(
 
 with st.container(border=True):
 
-    st.caption("UPDATE #1 · YYYY-MM-DD")
+    st.caption("UPDATE #1 · 27-11-2026")
 
     st.subheader("Tool-Specific Authorization")
 
