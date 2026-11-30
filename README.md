@@ -60,6 +60,8 @@ Authorization Policy
 - Verified blocking of an unapproved destination.
 - Passed the project test suite.
 
+| v0.4 | Tool-Specific Authorization | 🛠 In Development |
+
 ---
 
 ## Example
@@ -129,24 +131,18 @@ python -m pytest -v tests/
 
 ### Current Focus
 
-Barrier is an experimental authorization layer for AI agents. It intercepts proposed tool calls and checks them against explicit permissions before allowing execution.
+Barrier is currently developing v0.4, focusing on tool-specific authorization.
 
-**Current capability (v0.3):**
-- Accepts tool-call proposals from an LLM.
-- Validates action structure and checks tool, destination, data domain, and destination class against configured allowlists.
-- Blocks unauthorized actions before the registered tool executes.
-- Demonstrates the flow using a simulated report-sending tool.
+The gateway now validates different tools according to their required arguments and configured permissions. The current implementation supports report-sending actions and employee lookups.
 
-**Planned research direction (v0.4): Content-Aware Authorization**
+Implemented so far:
+- Tool-specific argument validation.
+- Employee-ID authorization.
+- Rejection of unknown tools and unexpected arguments.
+- Gateway enforcement that prevents blocked actions from executing.
 
-The current policy evaluates action metadata; it does not inspect report contents. The next research stage will investigate whether payload inspection can prevent sensitive or prohibited information from being transferred to an otherwise approved destination.
+These capabilities are implemented and covered by automated tests. Further validation is ongoing.
 
-Planned work:
-- Define explicit content-handling policies.
-- Build labelled test cases for permitted and prohibited payloads.
-- Evaluate content inspection approaches.
-- Measure false positives and false negatives.
-- Document limitations and test results.
 
 ## Roadmap
 
