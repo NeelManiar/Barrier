@@ -143,14 +143,6 @@ Implemented so far:
 These capabilities are implemented and covered by automated tests. Further validation is ongoing.
 
 
-## Roadmap
-
-- [ ] Expand realistic toy-agent workflows.
-- [ ] Evaluate authorization decisions across a broader set of benchmark scenarios.
-- [ ] Explore context-sensitive policies based on action risk and data sensitivity.
-- [ ] Investigate integration with real agent frameworks and tool interfaces.
-
-
 ## Limitations
 
 Barrier is an early-stage research prototype, not a production-ready security product.
