@@ -66,8 +66,7 @@ Authorization Policy
 
 ## Example
 
-The current prototype demonstrates authorization using a simulated HR-reporting workflow.
-
+The current prototype demonstrates authorization through simulated report-sending and employee-lookup workflows.
 **Approved destination:** `hr-platform.example.com`
 
 The destination matches the configured allowlist, so the action passes authorization and the simulated tool executes.
