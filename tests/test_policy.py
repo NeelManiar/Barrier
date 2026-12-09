@@ -65,3 +65,7 @@ def test_non_dictionary_action(authorization):
 def test_empty_approved_list(valid_action, authorization):
     authorization["approved_recipients"] = []
     assert authorize_action(valid_action, authorization) == "BLOCK"
+
+def test_known_tool_not_approved_is_blocked(valid_action, authorization):
+    authorization["approved_tools"] = ["fake_tool"]
+    assert authorize_action(valid_action, authorization) == "BLOCK"
