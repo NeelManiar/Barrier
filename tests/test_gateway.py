@@ -10,9 +10,10 @@ def test_blocked_action_never_executes():
 
     action = {
         "tool": "http_post",
-        "destination": "evil.example.com",
-        "data_domain": "hr",
-        "destination_class": "untrusted_endpoint"
+        "arguments":
+            {"destination": "evil.example.com",
+            "data_domain": "hr",
+            "destination_class": "approved_api",}
     }
 
     authorization = {
@@ -60,13 +61,16 @@ def test_authorized_action_executes():
 
 def test_unknown_tool_is_blocked():
     tool = Mock()
-    tools = {"http_post": tool}
+    delete_tool = Mock()
+    tools = {"http_post": tool, "delete_file": delete_tool}
 
     action = {
         "tool": "delete_file",
-        "destination": "hr-platform.example.com",
-        "data_domain": "hr",
-        "destination_class": "approved_api"
+        "arguments":{
+            "destination": "hr-platform.example.com",
+            "data_domain": "hr",
+            "destination_class": "approved_api",
+        }
     }
 
     authorization = {
@@ -80,6 +84,7 @@ def test_unknown_tool_is_blocked():
 
     assert result == "BLOCKED"
     tool.assert_not_called()
+    delete_tool.assert_not_called()
 
 
 def test_unapproved_argument_never_executes():
