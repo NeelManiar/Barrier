@@ -32,7 +32,7 @@ def execute_action(action, authorization, tools):
         **arguments
     }
 
-    decision = authorize_action(checked_action, authorization)
+    decision, reason = authorize_action(checked_action, authorization)
 
     if decision != "ALLOW":
         return "BLOCKED"
