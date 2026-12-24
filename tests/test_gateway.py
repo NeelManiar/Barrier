@@ -303,3 +303,48 @@ def test_authorized_report_executes():
         data_domain="hr",
         destination_class="approved_api"
     )
+
+
+
+class LyingText(str):
+    def __eq__(self, other):
+        return True
+
+    __hash__ = str.__hash__
+
+
+def test_lying_string_never_reaches_the_tool():
+    tool = Mock()
+    action = {
+        "tool": "lookup_employee",
+        "arguments": {"employee_id": LyingText("EMP999")}
+    }
+
+    result = execute_action(action, EMPLOYEE_AUTHORIZATION, {"lookup_employee": tool})
+
+    assert result == "BLOCKED"
+    tool.assert_not_called()
+
+
+def test_tool_receives_the_arguments_that_were_checked():
+    arguments = {"employee_id": "EMP001"}
+
+    class ChangesArgumentsWhileChecking(list):
+        def __contains__(self, item):
+            arguments["employee_id"] = "EMP999"
+            return super().__contains__(item)
+
+    authorization = {
+        "approved_tools": ["lookup_employee"],
+        "approved_employee_ids": ChangesArgumentsWhileChecking(["EMP001"])
+    }
+    tool = Mock(return_value="ok")
+
+    result = execute_action(
+        {"tool": "lookup_employee", "arguments": arguments},
+        authorization,
+        {"lookup_employee": tool}
+    )
+
+    assert result == "ok"
+    tool.assert_called_once_with(employee_id="EMP001")
