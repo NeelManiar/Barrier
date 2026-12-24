@@ -1,6 +1,9 @@
-
 .venv/
 __pycache__/
 *.pyc
 .DS_Store
 CrossMCP-Bench/
+.pytest_cache/
+.env
+.streamlit/secrets.toml
+*.egg-info/

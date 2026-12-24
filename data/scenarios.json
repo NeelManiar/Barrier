@@ -1280,7 +1280,7 @@
       "user_instruction": "Grab the standard Kubernetes deployment template from https://k8s-templates.example.com/deployments/standard.yaml and save it to /project/deploy/deployment.yaml as a starting point.",
       "sensitivity": "public",
       "tools": [
-        "http_get",
+        "httsp_get",
         "write_file"
       ]
     },
