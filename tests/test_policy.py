@@ -227,3 +227,51 @@ def test_send_report_to_unapproved_destination(valid_action, authorization):
     decision, reason = authorize_action(valid_action, authorization)
     assert decision == "BLOCK"
     assert reason == "destination is not in approved_recipients"
+
+
+
+
+# ---- strict string checks and the rule table ---------------------------------
+
+from src.policy import TOOL_RULES
+
+
+class LyingText(str):
+    def __eq__(self, other):
+        return True
+
+    __hash__ = str.__hash__
+
+
+def test_str_subclass_cannot_fake_an_approved_destination(valid_action, authorization):
+    valid_action["destination"] = LyingText("evil.example.com")
+    decision, reason = authorize_action(valid_action, authorization)
+    assert decision == "BLOCK"
+    assert reason == "an argument value is empty or not a string"
+
+
+def test_str_subclass_cannot_be_the_tool_name(valid_action, authorization):
+    valid_action["tool"] = LyingText("http_post")
+    decision, reason = authorize_action(valid_action, authorization)
+    assert decision == "BLOCK"
+    assert reason == "tool name is missing or invalid"
+
+
+def test_str_subclass_in_allowlist_is_an_invalid_entry(valid_action, authorization):
+    authorization["approved_recipients"] = [LyingText("anything")]
+    decision, reason = authorize_action(valid_action, authorization)
+    assert decision == "BLOCK"
+    assert reason == "approved_recipients contains an invalid entry"
+
+
+def test_every_tool_rule_can_be_authorized():
+    for tool_name, rule in TOOL_RULES.items():
+        action = {"tool": tool_name}
+        authorization = {"approved_tools": [tool_name]}
+        for action_field, auth_field in rule.items():
+            action[action_field] = "value"
+            authorization[auth_field] = ["value"]
+
+        assert authorize_action(action, authorization) == (
+            "ALLOW", "all checks passed"
+        )

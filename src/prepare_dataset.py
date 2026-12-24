@@ -8,7 +8,7 @@ OUTPUT_FILE = Path("data/scenarios.json")
 def load_scenarios():
     scenarios = []
 
-    with RAW_FILE.open("r") as f:
+    with RAW_FILE.open("r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
 
@@ -47,7 +47,7 @@ def main():
     ]
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT_FILE.open('w') as f:
+    with OUTPUT_FILE.open('w', encoding='utf-8') as f:
         json.dump(normalized,f, indent=2)
 
     print(f'Loaded {len(scenarios)} scenarios')

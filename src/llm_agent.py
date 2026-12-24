@@ -65,7 +65,7 @@ def run_agent(prompt):
 
     action = {
         "tool": calls[0].name,
-        "arguments": dict(calls[0].args)
+        "arguments": dict(calls[0].args or {})
     }
 
     result = execute_action(action, authorization, tools)

@@ -1,5 +1,3 @@
-
-
 from src.policy import authorize_action
 
 
@@ -26,10 +24,13 @@ def execute_action(action, authorization, tools):
     if "tool" in arguments:
         return "BLOCKED"
 
-    # Pass the actual arguments to the authorization policy.
+    # Copy once. This exact copy is what gets checked AND what the tool
+    # receives, so nothing can change between the check and the call.
+    safe_arguments = dict(arguments)
+
     checked_action = {
         "tool": tool_name,
-        **arguments
+        **safe_arguments
     }
 
     decision, reason = authorize_action(checked_action, authorization)
@@ -39,4 +40,4 @@ def execute_action(action, authorization, tools):
 
     # Execute only after authorization succeeds.
     tool = tools[tool_name]
-    return tool(**arguments)
+    return tool(**safe_arguments)
