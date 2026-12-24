@@ -39,6 +39,8 @@ Authorization Policy
 | v0.1 | Dataset preparation and normalization | ☑ Complete |
 | v0.2 | Static authorization policy, gateway and tests | ☑ Complete |
 | v0.3 | LLM-connected agent and authorization enforcement | ☑ Complete |
+| v0.4 | Tool-specific authorization | 🛠 In Development |
+
 
 ### v0.1 — Dataset Foundation
 - Prepared scenarios from CrossMCP-Bench.
@@ -60,8 +62,6 @@ Authorization Policy
 - Verified blocking of an unapproved destination.
 - Passed the project test suite.
 
-| v0.4 | Tool-Specific Authorization | 🛠 In Development |
-
 ---
 
 ## Example
@@ -71,7 +71,7 @@ The current prototype demonstrates authorization through simulated report-sendin
 
 The destination matches the configured allowlist, so the action passes authorization and the simulated tool executes.
 
-**Unapproved destination:** `evil@example.com`
+**Unapproved destination:** `evil.example.com`
 
 The LLM proposes the action, but Barrier rejects it because the destination is not approved. The tool does not execute.
 
@@ -90,7 +90,7 @@ No real HR report is sent and no external destination is contacted.
 ### 1. Install dependencies
 
 ```bash
-python -m pip install pytest google-genai
+python -m pip install -r requirements-dev.txt
 ```
 
 ### 2. Configure the API key
